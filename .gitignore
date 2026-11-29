@@ -1,0 +1,6 @@
+__pycache__
+.vscode
+.idea
+*.exe
+*/cmake-build-debug
+sts_lightspeed-master.zip
