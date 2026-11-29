@@ -195,7 +195,7 @@ void BattleSimulator::printNormalActions(std::ostream &os) const {
     }
 
     for (int i = 0; i < bc->cards.cardsInHand; ++i) {
-        const auto card = bc->cards.ha nd[i];
+        const auto card = bc->cards.hand[i];
 
         if (!card.canUseOnAnyTarget(*bc)) {
             continue;

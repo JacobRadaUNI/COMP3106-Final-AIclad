@@ -666,6 +666,7 @@ namespace sts {
         os << "{";
         os << m.idx << " " << sts::monsterIdStrings[(int) m.id]
            << " hp:(" << m.curHp << "/" << m.maxHp << ")"
+           << " id:" << static_cast<int>(m.id)
            << " block:(" << m.block << ") statusEffects:{";
 
         bool havePrint = false;

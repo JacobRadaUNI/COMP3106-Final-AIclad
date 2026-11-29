@@ -16,9 +16,9 @@ class Action:
         self.hand_slot = 0
     
     def parse_action(self, input_str: str):
-        print("Parsing Card:", input_str)
+        # print("Parsing Card:", input_str)
         data = parse_card(input_str)
-        pprint(data)
+        # pprint(data)
         self.action_str = input_str
         self.current_energy_cost = int(data["energy_cost"])
         self.hand_slot = int(data["hand_slot"])
@@ -54,6 +54,24 @@ class Action:
                                                                         NOTE: we dont need card id=0 being nothing since we handle counts anyway. Do card_id-1
 
 """
+"""
+{'Enemies': [{'block': 0,
+              'hp': 23,
+              'index': 0,
+              'maxHp': 23,
+              'moveHistory': {'current': 'FUNGI_BEAST_BITE',
+                              'previous': 'INVALID'},
+              'name': 'FUNGI_BEAST'},
+             {'block': 0,
+              'hp': 28,
+              'index': 1,
+              'maxHp': 28,
+              'moveHistory': {'current': 'FUNGI_BEAST_GROW',
+                              'previous': 'INVALID'},
+              'name': 'FUNGI_BEAST'}],
+ 'player': {'block': 0, 'energy': 3, 'hp': 38, 'maxEnergy': 3, 'maxHp': 80}}
+"""
+
 
 PLAYER_INPUTS = 4
 MONSTER_INPUTS = 67
@@ -69,10 +87,37 @@ MONSTER_5_OFFSET = MONSTER_4_OFFSET + MONSTER_INPUTS
 HAND_OFFSET = MONSTER_5_OFFSET + MONSTER_INPUTS
 
 def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> list[float]:
-    print(" >> Creating input array << ")
-    pprint(battle_context)
+    # print(" >> Creating input array << ")
+    features = [0.0] * (HAND_OFFSET + CARD_INPUTS)
+
+    features[PLAYER_INPUT_OFFSET + 0] = battle_context["player"]["hp"] / battle_context["player"]["maxHp"]
+    features[PLAYER_INPUT_OFFSET + 1] = battle_context["player"]["maxHp"] / 80.0
+    features[PLAYER_INPUT_OFFSET + 2] = min(9, battle_context["player"]["energy"]) / 3
+    # features[PLAYER_INPUT_OFFSET + 3] # inc damage-block  /  hp
+    # pprint(battle_context)
+
+    features[MONSTER_1_OFFSET] = (battle_context["Enemies"][0]["hp"] + 
+                                  battle_context["Enemies"][0]["block"]) / battle_context["Enemies"][0]["maxHp"]
+    features[MONSTER_2_OFFSET] = (battle_context["Enemies"][1]["hp"] + 
+                                battle_context["Enemies"][1]["block"]) / battle_context["Enemies"][1]["maxHp"]
+    features[MONSTER_3_OFFSET] = (battle_context["Enemies"][2]["hp"] + 
+                                battle_context["Enemies"][2]["block"]) / battle_context["Enemies"][2]["maxHp"]
+    features[MONSTER_4_OFFSET] = (battle_context["Enemies"][3]["hp"] + 
+                                battle_context["Enemies"][3]["block"]) / battle_context["Enemies"][3]["maxHp"]
+    features[MONSTER_5_OFFSET] = (battle_context["Enemies"][4]["hp"] + 
+                                battle_context["Enemies"][4]["block"]) / battle_context["Enemies"][4]["maxHp"]
+
+    features[MONSTER_1_OFFSET + battle_context["Enemies"][0]["id"] + 1] = 1
+    features[MONSTER_2_OFFSET + battle_context["Enemies"][1]["id"] + 1] = 1
+    features[MONSTER_3_OFFSET + battle_context["Enemies"][2]["id"] + 1] = 1
+    features[MONSTER_4_OFFSET + battle_context["Enemies"][3]["id"] + 1] = 1
+    features[MONSTER_5_OFFSET + battle_context["Enemies"][4]["id"] + 1] = 1
+
+    
     for h in player_hand:
-        print(h.action_str)
+        features[HAND_OFFSET + h.card_id] += 0.1 # add 0.1 because each card is 1/10 of the hand
+
+
     return []
 
 
@@ -107,9 +152,9 @@ PLAYER_RE = re.compile(
 ENEMY_RE = re.compile(
     r"\{\s*(\d+)\s+(\S+)\s+"
     r"hp:\((\d+)/(\d+)\)\s+"
+    r"id:(\d+)\s+"
     r"block:\((\d+)\).*?"
-    r"moveHistory:\s*\{\s*([^,}]+)\s*,\s*([^}]+)\}",
-    re.DOTALL,
+    r"moveHistory:\s*\{\s*([^,}]+)\s*,\s*([^}]+)\}"
 )
 
 def parse_battle(lines: list[str]) -> dict:
@@ -135,7 +180,7 @@ def parse_battle(lines: list[str]) -> dict:
 
         enemy_match = ENEMY_RE.search(line)
         if enemy_match:
-            index, name, hp, max_hp, block, current, previous = (
+            index, name, hp, max_hp, enemy_id, block, current, previous = (
                 enemy_match.groups()
             )
             result["Enemies"].append({
@@ -143,6 +188,7 @@ def parse_battle(lines: list[str]) -> dict:
                 "name": name,
                 "hp": int(hp),
                 "maxHp": int(max_hp),
+                "id": int(enemy_id),
                 "block": int(block),
                 "moveHistory": {
                     "current": current.strip(),
