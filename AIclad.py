@@ -34,6 +34,7 @@ def main():
         battle_context_strings = []
         reading_actions = False
         reading_battle_context = False
+        turn_num = 0
         i = 0
         # --------------------------------
 
@@ -48,7 +49,7 @@ def main():
 
             if line:
                 line = line.replace("\r", "").replace("\n", "").replace("\t", "")
-                print("* ", line)
+                # print("* ", line)
 
                 # check for battle over =============================
                 if line == "$ Player Lost!":
@@ -78,6 +79,8 @@ def main():
                 # read player actions ===========================
                 if line == "*** Player Actions End ***":
                     reading_actions = False
+                    turn_num += 1
+                    battle_context["turn_count"] = turn_num
                     # print("Found actions: ")
                     # for a in actions: print("|"+ a + "|")
                     for a in action_strings:
@@ -86,7 +89,13 @@ def main():
                         actions.append(action)    
 
                     # make decision here <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-                    aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
+                    input_array = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
+                    output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
+                    # print(input_array)
+                    # print(output_mask)
+                    
+
+
                     sleep(6)
                     
                     proc.stdin.write("end\n")

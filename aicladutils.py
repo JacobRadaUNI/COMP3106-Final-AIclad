@@ -2,6 +2,8 @@ import csv
 import re
 from pprint import pprint
 
+from aicladmonstermoves import get_damage
+
 # Constants ===========================
 TOTAL_CARD_COUNT = 371
 
@@ -24,6 +26,7 @@ class Action:
         self.hand_slot = int(data["hand_slot"])
         self.card_id = int(data["card_id"])
         self.allowed_targets = data["targets"]
+
         
 
 # Functions ============================================================
@@ -84,41 +87,36 @@ MONSTER_2_OFFSET = MONSTER_1_OFFSET + MONSTER_INPUTS
 MONSTER_3_OFFSET = MONSTER_2_OFFSET + MONSTER_INPUTS
 MONSTER_4_OFFSET = MONSTER_3_OFFSET + MONSTER_INPUTS
 MONSTER_5_OFFSET = MONSTER_4_OFFSET + MONSTER_INPUTS
+MONSTER_OFFSETS = [MONSTER_1_OFFSET, MONSTER_2_OFFSET, MONSTER_3_OFFSET, MONSTER_4_OFFSET, MONSTER_5_OFFSET]
 HAND_OFFSET = MONSTER_5_OFFSET + MONSTER_INPUTS
 
 def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> list[float]:
-    # print(" >> Creating input array << ")
+    print(" >> Creating input array << ")
+
     features = [0.0] * (HAND_OFFSET + CARD_INPUTS)
 
     features[PLAYER_INPUT_OFFSET + 0] = battle_context["player"]["hp"] / battle_context["player"]["maxHp"]
     features[PLAYER_INPUT_OFFSET + 1] = battle_context["player"]["maxHp"] / 80.0
     features[PLAYER_INPUT_OFFSET + 2] = min(9, battle_context["player"]["energy"]) / 3
-    # features[PLAYER_INPUT_OFFSET + 3] # inc damage-block  /  hp
-    # pprint(battle_context)
 
-    features[MONSTER_1_OFFSET] = (battle_context["Enemies"][0]["hp"] + 
-                                  battle_context["Enemies"][0]["block"]) / battle_context["Enemies"][0]["maxHp"]
-    features[MONSTER_2_OFFSET] = (battle_context["Enemies"][1]["hp"] + 
-                                battle_context["Enemies"][1]["block"]) / battle_context["Enemies"][1]["maxHp"]
-    features[MONSTER_3_OFFSET] = (battle_context["Enemies"][2]["hp"] + 
-                                battle_context["Enemies"][2]["block"]) / battle_context["Enemies"][2]["maxHp"]
-    features[MONSTER_4_OFFSET] = (battle_context["Enemies"][3]["hp"] + 
-                                battle_context["Enemies"][3]["block"]) / battle_context["Enemies"][3]["maxHp"]
-    features[MONSTER_5_OFFSET] = (battle_context["Enemies"][4]["hp"] + 
-                                battle_context["Enemies"][4]["block"]) / battle_context["Enemies"][4]["maxHp"]
+    total_damage = 0
+    for e in battle_context["Enemies"]:
+        m = get_damage(e["moveHistory"]["current"], battle_context["turn_count"], battle_context["player"]["hp"])
+        damage = m[0]
+        hits = m[1]
+        total_damage = damage * hits
 
-    features[MONSTER_1_OFFSET + battle_context["Enemies"][0]["id"] + 1] = 1
-    features[MONSTER_2_OFFSET + battle_context["Enemies"][1]["id"] + 1] = 1
-    features[MONSTER_3_OFFSET + battle_context["Enemies"][2]["id"] + 1] = 1
-    features[MONSTER_4_OFFSET + battle_context["Enemies"][3]["id"] + 1] = 1
-    features[MONSTER_5_OFFSET + battle_context["Enemies"][4]["id"] + 1] = 1
-
+    features[PLAYER_INPUT_OFFSET + 3] = (total_damage - battle_context["player"]["block"]) / battle_context["player"]["hp"]
+    
+    for i in range(0, len(battle_context["Enemies"])):
+        features[MONSTER_OFFSETS[i]] = (battle_context["Enemies"][i]["hp"] + 
+                                    battle_context["Enemies"][i]["block"]) / battle_context["Enemies"][i]["maxHp"]
+        features[MONSTER_OFFSETS[i] + battle_context["Enemies"][0]["id"] + 1] = 1
     
     for h in player_hand:
         features[HAND_OFFSET + h.card_id] += 0.1 # add 0.1 because each card is 1/10 of the hand
 
-
-    return []
+    return features
 
 
 """
@@ -133,11 +131,16 @@ def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> lis
     1480-1849   Play card by ID on enemy in slot 4
 """
 
-def state_to_output_mask(battle_context, player_hand) -> list[bool]:
+def state_to_output_mask(battle_context, player_actions: list[Action]) -> list[bool]:
+    outputs = [0.0] * (CARD_INPUTS * 5)
+    for action in player_actions:
+        for i in range(0, 5):
+            if action.allowed_targets[i]:
+                position = action.card_id + (i * CARD_INPUTS)
+                outputs[position] = 1.0
+                pass
 
-    return []
-    pass
-
+    return outputs
 
 def card_enemy_to_output(card_id: int, enemy_slot: int) -> int:
     return (enemy_slot * CARD_INPUTS) + card_id
