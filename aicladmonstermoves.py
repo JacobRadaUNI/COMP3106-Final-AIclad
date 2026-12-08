@@ -397,7 +397,7 @@ MOVE_HITS = {
     "WRITHING_MASS_FLAIL":            1,
     "WRITHING_MASS_WITHER":           0,
     "WRITHING_MASS_MULTI_STRIKE":     3,
-    "WRITHING_MASS_STRONG_STRIKE":    1,
+    "WRITHING_MASS_STRONG_STRIKE":    1
 }
 
 def get_damage(id: int, turn_count: int, player_hp: int):

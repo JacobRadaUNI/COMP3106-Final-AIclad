@@ -5,7 +5,7 @@ from aicladutils import Action
 from pprint import pprint
 
 exe_path = r"./test.exe"
-save_path = r"./elite.autosave"
+save_path = r"./TEMP.autosave"
 action_path = r"./action.txt"
 
 proc = None
@@ -89,14 +89,14 @@ def main():
                         actions.append(action)    
 
                     # make decision here <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-                    input_array = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
-                    output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
+                    # input_array = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
+                    # output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
                     # print(input_array)
                     # print(output_mask)
                     
+                    print(battle_context)
 
-
-                    sleep(6)
+                    sleep(1)
                     
                     proc.stdin.write("end\n")
                     proc.stdin.flush()
@@ -106,7 +106,7 @@ def main():
                     action_strings = []
                 
                 if reading_actions:
-                    print ("a", line.lower().count("potion"))
+                    # print ("a", line.lower().count("potion"))
                     if line.lower().count("potion") == 0 and line != "end: end turn":
                         action_strings.append(line)
                     # print(line)
