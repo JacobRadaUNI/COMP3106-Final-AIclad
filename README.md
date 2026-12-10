@@ -3,6 +3,9 @@ Jacob Rada (101265520)
 
 This project was built off these projects
 
+REPO LINK https://github.com/JacobRadaUNI/COMP3106-Final-AIclad
+
+
 - Slay the Spire
   - https://store.steampowered.com/app/646570/Slay_the_Spire/
   - The game the agent is playing
