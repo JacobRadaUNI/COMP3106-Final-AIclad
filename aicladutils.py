@@ -1,7 +1,9 @@
 import csv
+import logging
 import re
 from pprint import pprint
 
+import aicladcards
 from aicladmonstermoves import get_damage
 
 # Constants ===========================
@@ -115,10 +117,15 @@ def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> lis
 
     total_damage = 0
     for e in battle_context["Enemies"]:
-        m = get_damage(e["moveHistory"]["current"], battle_context["turn_count"], battle_context["player"]["hp"])
-        damage = m[0]
-        hits = m[1]
-        total_damage = damage * hits
+        if "moveHistory" in e:
+            m = get_damage(e["moveHistory"]["current"], battle_context["turn_count"], battle_context["player"]["hp"])
+            damage = m[0]
+            hits = m[1]
+            total_damage += damage * hits
+        else:
+            damage = e["attack_damage"]
+            hits = e["attack_hits"]
+            total_damage += damage * hits
 
     features[PLAYER_INPUT_OFFSET + 3] = (total_damage - battle_context["player"]["block"]) / battle_context["player"]["hp"]
     
@@ -288,11 +295,14 @@ def parse_card(text):
 
 
 def output_index_to_action(output_index: int, actions: list[Action], hand_start_index = 0):
-    if output_index == TOTAL_OUTPUTS - 1:
+    if output_index >= TOTAL_OUTPUTS - 1:
         return "end"
-    # print(f"output index: {output_index}")
+    logging.info(f"Converting output index {output_index} to action")
     target = output_index // CARD_INPUTS
     card_id = output_index % CARD_INPUTS
+
+    logging.info(f"Target: {target}     Card: {aicladcards.ID_TO_CARDS[card_id]}")
+    logging.info(f"Actions: {action_array_to_string(actions)}")
 
     if target < 5:
         for a in actions:
@@ -310,9 +320,15 @@ def output_index_to_action(output_index: int, actions: list[Action], hand_start_
     else:
         for a in actions:
             if a.card_id == card_id:
-                return f"{a.hand_slot}"
+                return f"{a.hand_slot + hand_start_index}"
 
     return "end"
 
 def sts_autosave_to_string(path: str):
     pass
+
+def action_array_to_string(ar: list[Action]):
+    output = ""
+    for a in ar:
+        output += f"{aicladcards.ID_TO_CARDS[a.card_id]}, "
+    return output

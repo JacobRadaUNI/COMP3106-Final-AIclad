@@ -371,3 +371,6 @@ CARD_IDS = {
     'Writhe': 369,
     'Zap': 370,
 }
+
+ID_TO_CARDS = {}
+for k in CARD_IDS: ID_TO_CARDS[CARD_IDS[k]] = k

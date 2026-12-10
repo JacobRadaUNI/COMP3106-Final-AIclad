@@ -1,4 +1,7 @@
+from datetime import datetime
 import json
+import logging
+from pathlib import Path
 from time import sleep
 
 import torch
@@ -205,6 +208,11 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
 
 # ------------------------------------------------------------------------------
 def play_connected_game(model):
+    logging.basicConfig(
+        filename=Path(__file__).with_name(r"aiclad.log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s\n",
+    )
     # start info
     player_start_hp = -1 
     player_curr_hp = -1
@@ -214,10 +222,22 @@ def play_connected_game(model):
     turn_num = 1
     energy_waste = 0
 
-    print("Initialized Contact")
+    logging.info("Started model")
+    print("state")
     while 1:
         in_json_str = input()
-        game_state = json.loads(in_json_str)["game_state"]
+        last_input_path = Path(__file__).resolve().parent / "last_input.json"
+        with last_input_path.open("w", encoding="utf-8") as f:
+            f.write(in_json_str)
+
+        state = json.loads(in_json_str)
+        game_state = None
+        if state["in_game"]:
+            game_state = state["game_state"]
+        else:
+            sleep(2)
+            print("state")
+            continue
 
         if game_state["room_phase"] == "COMBAT" and game_state["action_phase"] == "WAITING_ON_USER":
             turn_num = game_state["combat_state"]
@@ -231,7 +251,7 @@ def play_connected_game(model):
             # get player info
             battle_context["player"] = {
                 "block": game_state["combat_state"]["player"]["block"],
-                "hp": game_state["combat_state"]["player"]["hp"],
+                "hp": game_state["combat_state"]["player"]["current_hp"],
                 "maxHp": game_state["combat_state"]["player"]["max_hp"],
                 "energy": game_state["combat_state"]["player"]["energy"],
                 "energy": 3,
@@ -252,10 +272,10 @@ def play_connected_game(model):
                     "attack_hits": m["move_hits"]
                 }
 
-                if monster["hp"] > 0 and not monster["is_gone"]:
+                if m["current_hp"] > 0 and not m["is_gone"]:
                     targets[i] = True
 
-                battle_context["Enemies"].append(m)
+                battle_context["Enemies"].append(monster)
                 i += 1
 
             # get cards in hand
@@ -274,17 +294,23 @@ def play_connected_game(model):
                         action.allowed_targets = targets
 
                     actions.append(action)
+                i += 1
 
             # start decision here <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+            logging.info(f"Parsed Battle Context: {battle_context}")
             input_features = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
             output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
 
 
             action_idx, log_prob = choose_action(model, input_features, output_mask)
             decision = aicladutils.output_index_to_action(action_idx, actions, 1)
-            print(f"play {decision}")
+            logging.info(f"AI CLAD> {decision}")
+            if decision == "end":
+                print("end")
+            else:
+                print(f"play {decision}")
         else:
-            sleep(5)
+            sleep(2)
             print("state")
         
         
