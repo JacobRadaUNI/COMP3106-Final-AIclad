@@ -1,3 +1,8 @@
+"""
+util script for parsing and displaying Slay The Spire save files
+
+"""
+
 import aicladsaves
 from pprint import pprint
 

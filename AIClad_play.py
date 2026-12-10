@@ -7,9 +7,7 @@ import aicladutils
 import aicladtorch
 import torch
 
-EXE_PATH = r"./test.exe"
-MODEL_SAVE_PATH = r"./model_data/model.pt"
-USE_SAVE = True
+MODEL_SAVE_PATH = r"./model_data/model-2.pt"
 
 def main():
     with open(Path(__file__).with_name(r"aiclad.log"), "w") as f:

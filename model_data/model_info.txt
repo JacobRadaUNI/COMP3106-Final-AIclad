@@ -1,0 +1,20 @@
+Some examples of trained data with different rewards & input models 
+
+model 0: [NOT COMPATIBLE]
+    - lose reward = -1
+    - win reward = end hp / start hp
+
+
+model 1: ~2700 iterations
+    - win reward = end hp / start hp  +  max(0, 1 - (turn num / 10))
+    - tweaked input features for blocking
+
+model 2: ~5200 iterations
+    Lose reward = -2
+
+    Win reward = 1
+        reward += (player_curr_hp - player_start_hp) / player_start_hp
+        reward += max(0, 1 - (turn_num / 10)) * 0.5
+        reward -= 0.1 * energy_waste
+        reward -= 0.1 * unused_block / player_curr_hp 
+        

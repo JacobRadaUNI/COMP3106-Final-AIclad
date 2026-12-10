@@ -8,7 +8,7 @@ from aicladmonstermoves import get_damage
 
 # Constants ===========================
 TOTAL_CARD_COUNT = 371
-PLAYER_INPUTS = 4
+PLAYER_INPUTS = 5
 MONSTER_INPUTS = 67
 MONSTER_COUNT = 5
 CARD_INPUTS = 370
@@ -58,7 +58,10 @@ class Action:
     0           Current Player HP / Player Max HP                       
     1           Player Max HP / 80                                      For scenarios where Plaayer Max HP Changes from default. 80 is the default
     2           min(9, Player Energy) / 3                               Default is 3 energy. Very Rarely will ggo above 9
-    3           sum(Incoming Damage-Current Block) / Player HP          Measure for how much Current HP is being lost
+    3           Total Incoming Damage / Current HP           Measure for how much Current HP is being lost
+    4           block / Total Incoming Damage           How much incoming damage is being blocked
+
+    TODO: 4 was added after, update comments for the following indices +1
     Enemy Stuff:
     4           Enemy HP+Block / Enemy Max HP                           0 if no enemy in slot
     5-70        Enemy ID Indictor                                       1 if enemy id matches, 0 otherwise. 66 enemy types (id=0 is none)
@@ -127,7 +130,8 @@ def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> lis
             hits = e["attack_hits"]
             total_damage += damage * hits
 
-    features[PLAYER_INPUT_OFFSET + 3] = (total_damage - battle_context["player"]["block"]) / battle_context["player"]["hp"]
+    features[PLAYER_INPUT_OFFSET + 3] = 0 if battle_context["player"]["hp"] == 0 else total_damage / battle_context["player"]["hp"]
+    features[PLAYER_INPUT_OFFSET + 4] = 0 if total_damage == 0 else battle_context["player"]["block"] / total_damage
     
     for i in range(0, len(battle_context["Enemies"])):
         features[MONSTER_OFFSETS[i]] = (battle_context["Enemies"][i]["hp"] + 
@@ -137,7 +141,7 @@ def state_to_input_array(battle_context: dict, player_hand: list[Action]) -> lis
     for h in player_hand:
         features[HAND_OFFSET + h.card_id] += 0.1 # add 0.1 because each card is 1/10 of the hand
 
-    return features
+    return features, total_damage
 
 # has different battle context format ------------------------------------------
 def state_to_input_array2(battle_context: dict, player_hand: list[Action]) -> list[float]:
@@ -205,7 +209,7 @@ def state_to_output_mask(battle_context, player_actions: list[Action]) -> list[b
 def card_enemy_to_output(card_id: int, enemy_slot: int) -> int:
     return (enemy_slot * CARD_INPUTS) + card_id
 
-# Parse battle context --------
+# Parse battle context ----------------------------------
 PLAYER_RE = re.compile(
     r"hp:\((\d+)/(\d+)\)\s+"
     r"energy:\((\d+)/(\d+)\)\s+"
@@ -293,20 +297,24 @@ def parse_card(text):
         "targeting": targeting
     }
 
-
+# convert nn output to playable action -------------------------------------------------------------
+# configurable hand_start_index since CommunicationMod starts hand index at 1
+# and sts_lightspeed starts at 0
 def output_index_to_action(output_index: int, actions: list[Action], hand_start_index = 0):
     if output_index >= TOTAL_OUTPUTS - 1:
         return "end"
+    logging.info(f"Actions: {action_array_to_string(actions)}")
     logging.info(f"Converting output index {output_index} to action")
+
     target = output_index // CARD_INPUTS
     card_id = output_index % CARD_INPUTS
 
-    logging.info(f"Target: {target}     Card: {aicladcards.ID_TO_CARDS[card_id]}")
-    logging.info(f"Actions: {action_array_to_string(actions)}")
 
+    logging.info(f"Target: {target}     Card: {aicladcards.ID_TO_CARDS[card_id]}")
     if target < 5:
         for a in actions:
             if len(a.allowed_targets) <= target:
+                # this should not be hit
                 print(f"Playing card id {a.card_id} on {target}")
                 print("HUH? HOW DID THIS HAPPEN")
                 # print(output_index)
@@ -324,8 +332,6 @@ def output_index_to_action(output_index: int, actions: list[Action], hand_start_
 
     return "end"
 
-def sts_autosave_to_string(path: str):
-    pass
 
 def action_array_to_string(ar: list[Action]):
     output = ""

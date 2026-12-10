@@ -51,6 +51,7 @@ def choose_action(model, input_features, output_mask, pick_optimal = False):
 # play lightspeed
 # -------------------------------------------------------------------------
 def play_game(model, exe_path, save_path, action_path, verbose = False):
+    
     # ---------------
     def log(*args, **kwargs):
         if verbose:
@@ -74,6 +75,8 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
         actions = []
         turn_num = 1
         energy_waste = 0
+        total_block = 0
+        total_damage_recieved = 0
         
         # parsing tools ----------------
         action_strings = []
@@ -101,7 +104,7 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
                 if line == "$ Player Lose!":
                     # print(f" >>>> AGENT LOST")
                     # print(f" >>>> Turns: {turn_num}")
-                    reward = -1
+                    reward = -2
                     status = 0
                     break
 
@@ -110,7 +113,12 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
                     # print(f" >>>> Start HP: {player_start_hp}")
                     # print(f" >>>> End HP: {player_curr_hp}")
                     # print(f" >>>> Turns: {turn_num}")
-                    reward = player_curr_hp / player_start_hp
+                    unused_block = max(0, total_block - total_damage_recieved)
+                    reward = 1
+                    reward += (player_curr_hp - player_start_hp) / player_start_hp
+                    reward += max(0, 1 - (turn_num / 10)) * 0.5
+                    reward -= 0.1 * energy_waste
+                    reward -= 0.1 * unused_block / player_curr_hp 
                     status = 0
                     break
 
@@ -147,7 +155,7 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
                         actions.append(action)    
 
                     # start decision here <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-                    input_features = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
+                    input_features, incoming_damage = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
                     output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
                     # print(input_array)
                     # print(output_mask)                    
@@ -173,7 +181,8 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
                     if decision == "end":
                         turn_num += 1
                         energy_waste += battle_context["player"]["energy"]
-                    
+                        total_block += battle_context["player"]["block"]
+                        total_damage_recieved += incoming_damage
                     # end decision
                     action_strings = []
                     actions = []
@@ -232,11 +241,15 @@ def play_connected_game(model):
 
         state = json.loads(in_json_str)
         game_state = None
+
+        if "error" in state:
+            sleep(1)
+            continue
+
         if state["in_game"]:
             game_state = state["game_state"]
         else:
-            sleep(2)
-            print("state")
+            sleep(1)
             continue
 
         if game_state["room_phase"] == "COMBAT" and game_state["action_phase"] == "WAITING_ON_USER":
@@ -298,21 +311,18 @@ def play_connected_game(model):
 
             # start decision here <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
             logging.info(f"Parsed Battle Context: {battle_context}")
-            input_features = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
+            input_features, total_damage = aicladutils.state_to_input_array(battle_context=battle_context, player_hand=actions)
             output_mask = aicladutils.state_to_output_mask(battle_context=battle_context, player_actions=actions)
 
 
             action_idx, log_prob = choose_action(model, input_features, output_mask)
             decision = aicladutils.output_index_to_action(action_idx, actions, 1)
-            logging.info(f"AI CLAD> {decision}")
+            logging.info(f"AI CLAD> Playing {decision} with success chance {log_prob.exp().item()}")
             if decision == "end":
                 print("end")
             else:
                 print(f"play {decision}")
-        else:
-            sleep(2)
-            print("state")
-        
+        sleep(0.1)
         
 
 # ------------------------------------------------------------------------------
