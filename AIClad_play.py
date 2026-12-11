@@ -7,7 +7,7 @@ import aicladutils
 import aicladtorch
 import torch
 
-MODEL_SAVE_PATH = r"./model_data/model-2.pt"
+MODEL_SAVE_PATH = r"model_data/model-2.pt"
 
 def main():
     with open(Path(__file__).with_name(r"aiclad.log"), "w") as f:
@@ -26,7 +26,7 @@ def main():
     flushed = input()
     logging.info(f"First read: {flushed}")
     
-    model_path = Path(__file__).resolve().parent / "model_data/model-2.pt"
+    model_path = Path(__file__).resolve().parent / MODEL_SAVE_PATH
     logging.info(f"Found model file: {model_path}")
     model = aicladtorch.PolicyNet(aicladutils.TOTAL_INPUTS, aicladutils.TOTAL_OUTPUTS)
     logging.info(f"Model intialized")

@@ -6,7 +6,6 @@ import aicladtorch
 import torch
 
 EXE_PATH = r"./test.exe"
-SAVE_STATE_PATH = r"./IRONCLAD.autosave"
 SAVE_TEMPLATE_PATH = r"./TEMPLATE.autosave"
 SAVE_WRITE_PATH = r"./TEMP.autosave"
 ACTION_PATH = r"./action.txt" # needed for exe. just a blank file

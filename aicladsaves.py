@@ -377,7 +377,8 @@ def starter_deck(strikes = 5, defends = 5, bash = 1):
     return deck
 
 
-def generate_act_1_easy() -> dict:
+def generate_act_1_easy(seed = None) -> dict:
+    random.seed(seed)
     player_hp = random.randint(70, 80)
     deck = starter_deck()
     relics = [STARTER_RELIC]
@@ -403,7 +404,8 @@ def generate_act_1_easy() -> dict:
     return return_val
 
 
-def generate_act_1_hard() -> dict:
+def generate_act_1_hard(seed = None) -> dict:
+    random.seed(seed)
     player_hp = min(80, random.randint(67, 90))
     deck = starter_deck()
     relics = [STARTER_RELIC]
@@ -440,7 +442,8 @@ def generate_act_1_hard() -> dict:
     return return_val
 
 
-def generate_act_1_elite() -> dict:
+def generate_act_1_elite(seed = None) -> dict:
+    random.seed(seed)
     player_hp = min(80, random.randint(67, 80))
     deck = starter_deck()
     relics = [STARTER_RELIC]

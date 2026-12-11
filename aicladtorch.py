@@ -50,7 +50,7 @@ def choose_action(model, input_features, output_mask, pick_optimal = False):
 # playing game
 # play lightspeed
 # -------------------------------------------------------------------------
-def play_game(model, exe_path, save_path, action_path, verbose = False):
+def play_game(model, exe_path, save_path, action_path, verbose = False, evaluate = False, vakuu = False):
     
     # ---------------
     def log(*args, **kwargs):
@@ -104,21 +104,23 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
                 if line == "$ Player Lose!":
                     # print(f" >>>> AGENT LOST")
                     # print(f" >>>> Turns: {turn_num}")
-                    reward = -2
+                    if evaluate:
+                        reward = -abs(player_start_hp - player_curr_hp)
+                    else: # training mode reward:
+                        reward = -2
                     status = 0
                     break
 
                 if line == "$ Player Win!":
-                    # print(f" >>>> AGENT WON")
-                    # print(f" >>>> Start HP: {player_start_hp}")
-                    # print(f" >>>> End HP: {player_curr_hp}")
-                    # print(f" >>>> Turns: {turn_num}")
-                    unused_block = max(0, total_block - total_damage_recieved)
-                    reward = 1
-                    reward += (player_curr_hp - player_start_hp) / player_start_hp
-                    reward += max(0, 1 - (turn_num / 10)) * 0.5
-                    reward -= 0.1 * energy_waste
-                    reward -= 0.1 * unused_block / player_curr_hp 
+                    if evaluate:
+                        reward = 1 + abs(player_start_hp - player_curr_hp)
+                    else: # training reward:
+                        unused_block = max(0, total_block - total_damage_recieved)
+                        reward = 1
+                        reward += (player_curr_hp - player_start_hp) / player_start_hp
+                        reward += max(0, 1 - (turn_num / 10)) * 0.5
+                        reward -= 0.1 * energy_waste
+                        reward -= 0.1 * unused_block / player_curr_hp 
                     status = 0
                     break
 
@@ -162,8 +164,38 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
 
                     action_idx, log_prob = choose_action(model, input_features, output_mask)
                     log_probs.append(log_prob)
+                
+                    decision = "end"
+                    if vakuu: # vakuu is a reference to STS2. in vakuu mode, cards are played left to right.
+                        # print("its vakuu time")
+                        if len(actions) <= 0:
+                            decision = "end"
+                        else:
+                            for hand_slot in range(0, len(actions)):
+                                # print(f"  checking slot {hand_slot}")
+                                v_action: Action = None
+                                for aa in actions:
+                                    # print(f"  action {aa.action_str} is in slot {aa.hand_slot}")    
+                                    if aa.hand_slot == hand_slot:
+                                        v_action = aa
+                                        # print("  we found our card")
+                                        break
+                                if v_action is not None:
+                                    break
 
-                    decision = aicladutils.output_index_to_action(action_idx, actions)
+                            if v_action is None:
+                                decision = "end"
+                            elif v_action.targeting:
+                                for target_slot in range(0, 5):
+                                    if v_action.allowed_targets[target_slot]:
+                                        decision = f"{v_action.hand_slot} {target_slot}"
+                                        break
+                            else:
+                                decision = f"{v_action.hand_slot}"
+                    else: 
+                        decision = aicladutils.output_index_to_action(action_idx, actions)
+
+                    
                     log(f"AICLAD> Turn {turn_num} details:")
                     if verbose:
                         pprint(battle_context)
@@ -202,7 +234,7 @@ def play_game(model, exe_path, save_path, action_path, verbose = False):
     finally:
         proc.kill()
 
-    reward -= energy_waste * 0.1 # penalty for wasting energy
+
     if status == -1:
         pprint(battle_context)
         raise ("Process exited with PROBLEM")

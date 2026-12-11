@@ -115,7 +115,7 @@ MONSTER_IDS_STS = {
     'ShieldGremlin': 44,
     'SlimeBoss': 45,
     'SnakePlant': 46,
-    'SneakyGremlin': 47,
+    'GremlinThief': 47,
     'Snecko': 48,
     'SphericGuardian': 49,
     'Spiker': 50,
