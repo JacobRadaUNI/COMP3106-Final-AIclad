@@ -33,3 +33,7 @@ Close the game, then go to %LocalAppData%/ModTheSpire/CommunicationMod and edit 
 Set the path to AIClad_play.py
 Launch Slay The Spire and on title screen go to Mods>CommunicationMod>Config and press Run Command
 Start a run!
+
+Aside:
+The reason it did not function during the demo is because I changed the weights file name "model.pt"->"model-2.pt", and I updated my path constant accordingly but I hardcoded the name "model.pt" in one other spot...
+Truly a tragedy... c'est la vie.
